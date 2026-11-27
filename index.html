@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — 3D Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+        --bg: #050508;
+        --surface: rgba(255,255,255,0.03);
+        --border: rgba(255,255,255,0.06);
+        --text: #f0f0f5;
+        --muted: #8888a0;
+        --accent: #6c5ce7;
+        --accent2: #a855f7;
+        --glow: rgba(108, 92, 231, 0.4);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow-x: hidden;
+    }
+
+    /* 3D Canvas */
+    #canvas-container {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    #canvas-container canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* Navigation */
+    nav {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 100;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 5%;
+        backdrop-filter: blur(30px);
+        background: rgba(5,5,8,0.6);
+        border-bottom: 1px solid var(--border);
+        transition: transform 0.4s ease;
+    }
+
+    .logo {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.6rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .logo span {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .nav-links {
+        display: flex;
+        list-style: none;
+        gap: 2.5rem;
+    }
+
+    .nav-links a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: color 0.3s;
+        position: relative;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-links a::after {
+        content: '';
+        position: absolute;
+        bottom: -6px; left: 50%;
+        width: 0; height: 2px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        transition: all 0.3s;
+        transform: translateX(-50%);
+    }
+
+    .nav-links a:hover::after { width: 100%; }
+
+    /* Sections */
+    section {
+        position: relative;
+        z-index: 10;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6rem 5%;
+    }
+
+    /* Hero */
+    .hero {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1.25rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 50px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 2rem;
+        opacity: 0;
+        animation: fadeUp 0.8s 0.5s ease forwards;
+    }
+
+    .hero h1 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(3.5rem, 10vw, 8rem);
+        font-weight: 900;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+        opacity: 0;
+        animation: fadeUp 0.8s 0.7s ease forwards;
+    }
+
+    .hero h1 .line2 {
+        background: linear-gradient(135deg, var(--accent), var(--accent2), #ec4899);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-sub {
+        max-width: 550px;
+        margin: 1.5rem auto 2.5rem;
+        font-size: 1.15rem;
+        color: var(--muted);
+        line-height: 1.7;
+        opacity: 0;
+        animation: fadeUp 0.8s 0.9s ease forwards;
+    }
+
+    .hero-cta {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        opacity: 0;
+        animation: fadeUp 0.8s 1.1s ease forwards;
+    }
+
+    .btn {
+        padding: 1rem 2.25rem;
+        border-radius: 14px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-glow {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: white;
+        box-shadow: 0 10px 40px -10px var(--glow);
+    }
+
+    .btn-glow:hover {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 20px 60px -15px var(--glow);
+    }
+
+    .btn-ghost {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(10px);
+    }
+
+    .btn-ghost:hover {
+        background: rgba(255,255,255,0.06);
+        border-color: var(--accent);
+    }
+
+    .scroll-hint {
+        position: absolute;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0;
+        animation: fadeUp 0.8s 1.5s ease forwards;
+    }
+
+    .scroll-line {
+        width: 1px;
+        height: 40px;
+        background: linear-gradient(to bottom, var(--accent), transparent);
+        animation: scrollPulse 2s ease infinite;
+    }
+
+    @keyframes scrollPulse {
+        0%, 100% { transform: scaleY(1); opacity: 1; }
+        50% { transform: scaleY(0.5); opacity: 0.3; }
+    }
+
+    /* About me */
+    .About me {
+        flex-direction: column;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .section-header {
+        text-align: center;
+        margin-bottom: 4rem;
+    }
+
+    .section-tag {
+        display: inline-block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: var(--accent);
+        margin-bottom: 1rem;
+    }
+
+    .section-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(2rem, 4vw, 3.5rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        width: 100%;
+    }
+
+    .feature-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 2.5rem;
+        backdrop-filter: blur(20px);
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .feature-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 60%);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-card:hover {
+        transform: translateY(-8px);
+        border-color: rgba(108, 92, 231, 0.3);
+    }
+
+    .feature-icon {
+        width: 64px; height: 64px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .feature-icon.i1 { background: linear-gradient(135deg, rgba(108,92,231,0.2), rgba(168,85,247,0.2)); }
+    .feature-icon.i2 { background: linear-gradient(135deg, rgba(6,182,212,0.2), rgba(99,102,241,0.2)); }
+    .feature-icon.i3 { background: linear-gradient(135deg, rgba(236,72,153,0.2), rgba(168,85,247,0.2)); }
+
+    .feature-card h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.3rem;
+        margin-bottom: 0.75rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .feature-card p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.7;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Skills */
+    .Skills {
+        flex-direction: column;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .Skills-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+        width: 100%;
+    }
+
+    .Skills-item {
+        position: relative;
+        border-radius: 24px;
+        overflow: hidden;
+        aspect-ratio: 16/10;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all 0.4s ease;
+    }
+
+    .Skills-item:hover {
+        transform: scale(1.02);
+        border-color: var(--accent);
+    }
+
+    .Skills-item .scanvas {
+        width: 100%;
+        height: 100%;
+    }
+
+    .Skills-info {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        padding: 2rem;
+        background: linear-gradient(to top, rgba(5,5,8,0.95), transparent);
+    }
+
+    .Skills-info h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.4rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .Skills-info p {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    /* Projects */
+    .Projects-section {
+        flex-direction: column;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .Projects-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        width: 100%;
+    }
+
+    .stat-box {
+        text-align: center;
+        padding: 2rem 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        backdrop-filter: blur(20px);
+        transition: all 0.3s ease;
+    }
+
+    .stat-box:hover {
+        transform: translateY(-5px);
+        border-color: var(--accent);
+    }
+
+    .stat-num {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        color: var(--muted);
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+    }
+
+    /* CTA */
+    .cta-section {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .cta-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 32px;
+        padding: 4rem 3rem;
+        backdrop-filter: blur(30px);
+        position: relative;
+        overflow: hidden;
+        max-width: 700px;
+        width: 100%;
+    }
+
+    .cta-box::before {
+        content: '';
+        position: absolute;
+        top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: radial-gradient(circle, var(--glow) 0%, transparent 50%);
+        opacity: 0.3;
+    }
+
+    .cta-box h2 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(2rem, 4vw, 3rem);
+        font-weight: 700;
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .cta-box p {
+        color: var(--muted);
+        margin-bottom: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .cta-box .btn { position: relative; z-index: 1; }
+
+    /* Footer */
+    footer {
+        position: relative;
+        z-index: 10;
+        padding: 2rem 5%;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+        opacity: 0;
+        transform: translateY(40px);
+        transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+        .nav-links { display: none; }
+        .Skills-grid { grid-template-columns: 1fr; }
+        .Projects-row { grid-template-columns: repeat(2, 1fr); }
+        .feature-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 500px) {
+        .Projects-row { grid-template-columns: 1fr; }
+    }
+
+    /* Mouse follower */
+    .cursor-glow {
+        position: fixed;
+        width: 300px;
+        height: 300px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--glow), transparent 70%);
+        pointer-events: none;
+        z-index: 5;
+        transform: translate(-50%, -50%);
+        transition: opacity 0.3s;
+        opacity: 0.6;
+    }
+</style>
+</head>
+<body>
+
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<div id="canvas-container"></div>
+
+<nav>
+    <div class="logo">AN<span>SU</span></div>
+    <ul class="nav-links">
+        <li><a href="#About">About me</a></li>
+        <li><a href="#Skills">Skills</a></li>
+        <li><a href="#Projects">Projects</a></li>
+        <li><a href="#contact">Contact</a></li>
+    </ul>
+</nav>
+
+<section class="hero">
+    <div class="hero-badge">✦ Introducing the future of web design</div>
+    <h1>
+        <span class="line1">Ansuman</span><br>
+        <span class="line2">Satapathy  </span>
+    </h1>
+    <p class="hero-sub">
+        Hello, I'm Ansuman. 
+        Aspiring Software Engineer. 
+        <br>BUILDING IDEAS. 
+        ENGINEERING POSSIBILITIES.<br>
+
+I am a technology-driven student with a passion for software development, problem-solving, and innovation. I believe in transforming curiosity into knowledge and ideas into meaningful digital experiences.
+
+Constantly learning, continuously evolving, and preparing to build technology that makes a difference.
+    </p>
+    <div class="hero-cta">
+        <a href="#Skills" class="btn btn-glow">Skills ↓</a>
+        <a href="#contact" class="btn btn-ghost">Contact</a>
+    </div>
+    <div class="scroll-hint">
+        <div class="scroll-line"></div>
+        scroll
+    </div>
+</section>
+
+<section id="About" class="About-section">
+
+    <div class="About-container">
+
+        <div class="About-heading">
+            <span class="section-tag">GET TO KNOW ME</span>
+            <h2>About <span>Me.</span></h2>
+            <p class="About-subtitle">
+                A Future Cybersecurity Professional
+            </p>
+        </div>
+
+        <div class="About-content">
+
+            <div class="About-text">
+
+                <h3>
+                    Think beyond limits.
+                    <span>Build without boundaries.</span>
+                </h3>
+
+                <p>
+                    Hello, I'm <strong>Ansuman Satapathy</strong>,
+                    a second-year B.Tech student specializing
+                    in Computer Science and Engineering.
+                </p>
+
+                <p>
+                    I'm passionate About technology, programming,
+                    and cybersecurity, with a growing interest
+                    in understanding how systems work, how
+                    networks communicate, and how digital
+                    environments can be secured.
+                </p>
+
+                <p>
+                    My journey in technology is driven by
+                    curiosity and creativity. I enjoy exploring
+                    Linux, networking, and web development
+                    while continuously strengthening my
+                    programming fundamentals.
+                </p>
+
+                <p>
+                    Currently, I'm working on two personal
+                    Projects: a <strong>Jarvis AI Assistant</strong>
+                    and my <strong>Personal Portfolio Website</strong>,
+                    where I'm putting my knowledge into practice
+                    and exploring new possibilities.
+                </p>
+
+                <p>
+                    My ambition is to become a skilled
+                    <strong>Cybersecurity Specialist and Ethical
+                    Hacker</strong>, capable of understanding
+                    digital threats and contributing to a
+                    safer digital world.
+                </p>
+
+            </div>
+
+            <div class="About-details">
+
+                <div class="detail-card">
+                    <span>EDUCATION</span>
+                    <h4>B.Tech - CSE</h4>
+                    <p>Computer Science Engineering</p>
+                </div>
+
+                <div class="detail-card">
+                    <span>ACADEMIC YEAR</span>
+                    <h4>2nd Year</h4>
+                    <p>Undergraduate Student</p>
+                </div>
+
+                <div class="detail-card">
+                    <span>PRIMARY INTEREST</span>
+                    <h4>Cybersecurity</h4>
+                    <p>Ethical Hacking & Digital Security</p>
+                </div>
+
+                <div class="detail-card">
+                    <span>CURRENT FOCUS</span>
+                    <h4>Learning & Building</h4>
+                    <p>Technology and Innovation</p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="About-footer">
+            Curiosity drives me. Technology inspires me.
+            Innovation defines my journey.
+        </div>
+
+    </div>
+
+</section>
+
+<section id="Skills" class="Skills-section">
+
+    <div class="Skills-container">
+
+        <div class="Skills-heading">
+            <span>WHAT I KNOW</span>
+            <h2>My Skills<span>.</span></h2>
+            <p>
+                Building my technical foundation
+                through continuous learning and exploration.
+            </p>
+        </div>
+
+        <div class="Skills-grid">
+
+            <div class="skill-card">
+                <h3>Programming</h3>
+                <div class="skill-item">
+                    <span>C Programming</span>
+                    <span>Beginner</span>
+                </div>
+                <div class="skill-item">
+                    <span>Java</span>
+                    <span>Beginner</span>
+                </div>
+            </div>
+
+            <div class="skill-card">
+                <h3>Web Development</h3>
+                <div class="skill-item">
+                    <span>HTML5</span>
+                    <span>Beginner</span>
+                </div>
+                <div class="skill-item">
+                    <span>CSS3</span>
+                    <span>Beginner</span>
+                </div>
+            </div>
+
+            <div class="skill-card">
+                <h3>Networking</h3>
+                <div class="skill-item">
+                    <span>Networking Basics</span>
+                    <span>Beginner</span>
+                </div>
+            </div>
+
+            <div class="skill-card">
+                <h3>Areas of Interest</h3>
+                <div class="interest-tags">
+                    <span>Cybersecurity</span>
+                    <span>Ethical Hacking</span>
+                    <span>Linux</span>
+                    <span>AI</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section id="Projects" class="Projects-section">
+
+    <div class="Projects-container">
+
+        <div class="Projects-heading">
+            <span>MY WORK</span>
+            <h2>Featured Projects<span>.</span></h2>
+            <p>
+                Exploring ideas, building solutions,
+                and turning creativity into reality.
+            </p>
+        </div>
+
+        <div class="Projects-grid">
+
+            <!-- PROJECT 1 -->
+
+            <div class="project-card">
+
+                <div class="project-number">01</div>
+
+                <div class="project-status">
+                    IN PROGRESS
+                </div>
+
+                <h3>Jarvis AI Assistant</h3>
+
+                <p>
+                    An ongoing personal project focused on
+                    developing an intelligent AI assistant
+                    inspired by J.A.R.V.I.S.
+
+                    Exploring voice interaction,
+                    automation, and AI-powered assistance.
+                </p>
+
+                <div class="project-tech">
+                    <span>Python</span>
+                    <span>AI</span>
+                    <span>Automation</span>
+                </div>
+
+                <div class="project-link">
+                    Personal Project
+                </div>
+
+            </div>
+
+
+            <!-- PROJECT 2 -->
+
+            <div class="project-card">
+
+                <div class="project-number">02</div>
+
+                <div class="project-status">
+                    IN PROGRESS
+                </div>
+
+                <h3>Personal Portfolio Website</h3>
+
+                <p>
+                    A personal portfolio website designed
+                    to showcase my technical skills,
+                    interests, Projects, and journey
+                    as an aspiring cybersecurity professional.
+                </p>
+
+                <div class="project-tech">
+                    <span>HTML</span>
+                    <span>CSS</span>
+                    <span>Web Design</span>
+                </div>
+
+                <div class="project-link">
+                    Personal Project
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section id="contact" class="contact-section">
+    <div class="contact-container">
+
+        <h2 class="section-title">Get In Touch</h2>
+
+        <p class="contact-description">
+            Have a project idea, collaboration opportunity, or just want
+            to connect? Feel free to reach out. I'd love to hear from you!
+        </p>
+
+        <div class="contact-grid">
+
+            <!-- Instagram -->
+            <a href="https://instagram.com/ins.ansumansatapathy"
+               target="_blank" rel="noopener noreferrer"
+               class="contact-card">
+                <div class="contact-icon">📸</div>
+                <div>
+                    <h3>Instagram</h3>
+                    <p>@ins.ansumansatapathy</p>
+                </div>
+            </a>
+
+            <!-- GitHub -->
+            <a href="https://github.com/ansumansatapathy160-commits"
+               target="_blank" rel="noopener noreferrer"
+               class="contact-card">
+                <div class="contact-icon">💻</div>
+                <div>
+                    <h3>GitHub</h3>
+                    <p>Explore My Projects</p>
+                </div>
+            </a>
+
+            <!-- Gmail -->
+            <a href="mailto:ansumansatapathy160@gmail.com"
+               class="contact-card">
+                <div class="contact-icon">✉️</div>
+                <div>
+                    <h3>Email</h3>
+                    <p>ansumansatapathy160@gmail.com</p>
+                </div>
+            </a>
+
+            <!-- Phone -->
+            <a href="tel:+918984581088" class="contact-card">
+                <div class="contact-icon">📞</div>
+                <div>
+                    <h3>Phone</h3>
+                    <p>+91 8984581088</p>
+                </div>
+            </a>
+
+            <!-- LinkedIn -->
+            <a href="https://www.linkedin.com/in/ansuman-satapathy-879291373/"
+               target="_blank" rel="noopener noreferrer"
+               class="contact-card">
+                <div class="contact-icon">💼</div>
+                <div>
+                    <h3>LinkedIn</h3>
+                    <p>Connect With Me</p>
+                </div>
+            </a>
+
+        </div>
+
+        <p class="contact-footer">
+            Let's connect, collaborate, and create something meaningful.
+        </p>
+
+    </div>
+</section>
+
+<footer>
+    <p>© 2024 NEXUS Studio — All rights reserved. Built with Three.js and obsession.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============ MAIN 3D SCENE ============
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// Particles
+const particleCount = 2000;
+const particleGeometry = new THREE.BufferGeometry();
+const positions = new Float32Array(particleCount * 3);
+const colors = new Float32Array(particleCount * 3);
+const sizes = new Float32Array(particleCount);
+
+for (let i = 0; i < particleCount; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 50;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 50;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 50;
+
+    const c = new THREE.Color();
+    c.setHSL(0.7 + Math.random() * 0.2, 0.6 + Math.random() * 0.3, 0.5 + Math.random() * 0.3);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+
+    sizes[i] = Math.random() * 3 + 1;
+}
+
+particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+particleGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+const particleMaterial = new THREE.PointsMaterial({
+    size: 0.08,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.8,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true
+});
+
+const particles = new THREE.Points(particleGeometry, particleMaterial);
+scene.add(particles);
+
+// Geometric shapes
+const shapes = [];
+
+// Torus
+const torusGeo = new THREE.TorusGeometry(3, 0.8, 32, 100);
+const torusMat = new THREE.MeshBasicMaterial({ color: 0x6c5ce7, wireframe: true, transparent: true, opacity: 0.15 });
+const torus = new THREE.Mesh(torusGeo, torusMat);
+torus.position.set(12, 5, -10);
+scene.add(torus);
+shapes.push({ mesh: torus, rotSpeed: { x: 0.003, y: 0.005, z: 0.002 } });
+
+// Icosahedron
+const icoGeo = new THREE.IcosahedronGeometry(2.5, 1);
+const icoMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.12 });
+const ico = new THREE.Mesh(icoGeo, icoMat);
+ico.position.set(-10, -3, -8);
+scene.add(ico);
+shapes.push({ mesh: ico, rotSpeed: { x: 0.004, y: 0.003, z: 0.005 } });
+
+// Octahedron
+const octGeo = new THREE.OctahedronGeometry(2, 0);
+const octMat = new THREE.MeshBasicMaterial({ color: 0xec4899, wireframe: true, transparent: true, opacity: 0.12 });
+const oct = new THREE.Mesh(octGeo, octMat);
+oct.position.set(8, -8, -12);
+scene.add(oct);
+shapes.push({ mesh: oct, rotSpeed: { x: 0.005, y: 0.002, z: 0.004 } });
+
+// TorusKnot
+const tkGeo = new THREE.TorusKnotGeometry(2, 0.6, 100, 16);
+const tkMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true, transparent: true, opacity: 0.1 });
+const tk = new THREE.Mesh(tkGeo, tkMat);
+tk.position.set(-12, 8, -15);
+scene.add(tk);
+shapes.push({ mesh: tk, rotSpeed: { x: 0.002, y: 0.004, z: 0.003 } });
+
+// Ring
+const ringGeo = new THREE.TorusGeometry(4, 0.15, 16, 100);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.1 });
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.position.set(0, -10, -5);
+scene.add(ring);
+shapes.push({ mesh: ring, rotSpeed: { x: 0.006, y: 0.001, z: 0.002 } });
+
+camera.position.z = 15;
+
+// Mouse
+let mouseX = 0, mouseY = 0;
+let targetX = 0, targetY = 0;
+
+document.addEventListener('mousemove', (e) => {
+    mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+    const glow = document.getElementById('cursorGlow');
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+});
+
+// Scroll
+let scrollY = 0;
+window.addEventListener('scroll', () => {
+    scrollY = window.scrollY;
+});
+
+// Resize
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Feature card mouse tracking
+document.querySelectorAll('.feature-card').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        card.style.setProperty('--mx', x + '%');
+        card.style.setProperty('--my', y + '%');
+    });
+});
+
+// Animate
+function animate() {
+    requestAnimationFrame(animate);
+
+    targetX += (mouseX - targetX) * 0.02;
+    targetY += (mouseY - targetY) * 0.02;
+
+    const time = Date.now() * 0.001;
+
+    // Rotate particles
+    particles.rotation.y = time * 0.02;
+    particles.rotation.x = time * 0.01;
+
+    // Animate shapes
+    shapes.forEach(s => {
+        s.mesh.rotation.x += s.rotSpeed.x;
+        s.mesh.rotation.y += s.rotSpeed.y;
+        s.mesh.rotation.z += s.rotSpeed.z;
+
+        s.mesh.position.y += Math.sin(time + s.mesh.position.x) * 0.003;
+    });
+
+    // Camera follows mouse & scroll
+    camera.position.x = targetX * 2;
+    camera.position.y = targetY * 1.5 - scrollY * 0.005;
+    camera.lookAt(0, -scrollY * 0.005, 0);
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// ============ MINI CANVASES ============
+function createMiniScene(canvasId, color1, color2, geometry) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+
+    const mScene = new THREE.Scene();
+    const mCamera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+    const mRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    mRenderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    mRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const mGeo = new THREE.IcosahedronGeometry(2, 1);
+    const mMat = new THREE.MeshBasicMaterial({ color: color1, wireframe: true, transparent: true, opacity: 0.5 });
+    const mMesh = new THREE.Mesh(mGeo, mMat);
+    mScene.add(mMesh);
+
+    // Add smaller orbiting shape
+    const sGeo = new geometry(0.8, 0.3, 16, 48);
+    const sMat = new THREE.MeshBasicMaterial({ color: color2, wireframe: true, transparent: true, opacity: 0.3 });
+    const sMesh = new THREE.Mesh(sGeo, sMat);
+    mScene.add(sMesh);
+
+    // Add particles
+    const pCount = 300;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+        pPos[i*3] = (Math.random() - 0.5) * 12;
+        pPos[i*3+1] = (Math.random() - 0.5) * 12;
+        pPos[i*3+2] = (Math.random() - 0.5) * 12;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ color: color1, size: 0.05, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending });
+    const pts = new THREE.Points(pGeo, pMat);
+    mScene.add(pts);
+
+    mCamera.position.z = 6;
+
+    function mAnimate() {
+        requestAnimationFrame(mAnimate);
+        const t = Date.now() * 0.001;
+        mMesh.rotation.x = t * 0.3;
+        mMesh.rotation.y = t * 0.4;
+        sMesh.rotation.x = t * 0.5;
+        sMesh.rotation.z = t * 0.3;
+        sMesh.position.x = Math.sin(t) * 2;
+        sMesh.position.y = Math.cos(t * 0.7) * 1.5;
+        pts.rotation.y = t * 0.1;
+        mRenderer.render(mScene, mCamera);
+    }
+    mAnimate();
+}
+
+createMiniScene('mini1', 0x6c5ce7, 0xa855f7, THREE.TorusGeometry);
+createMiniScene('mini2', 0xa855f7, 0xec4899, THREE.OctahedronGeometry);
+createMiniScene('mini3', 0x06b6d4, 0x6366f1, THREE.SphereGeometry);
+createMiniScene('mini4', 0xec4899, 0xf59e0b, THREE.TorusKnotGeometry);
+
+// ============ SCROLL REVEAL ============
+const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) e.target.classList.add('visible');
+    });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+// ============ COUNTER ANIMATION ============
+const counterObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) {
+            const num = parseInt(e.target.dataset.target);
+            let current = 0;
+            const step = Math.max(1, Math.floor(num / 60));
+            const interval = setInterval(() => {
+                current += step;
+                if (current >= num) {
+                    current = num;
+                    clearInterval(interval);
+                }
+                e.target.textContent = current.toLocaleString();
+            }, 25);
+            counterObs.unobserve(e.target);
+        }
+    });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.stat-num').forEach(el => counterObs.observe(el));
+
+// ============ SMOOTH SCROLL ============
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+});
+</script>
+</body>
+</html>
